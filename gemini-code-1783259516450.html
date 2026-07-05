@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>樂理知識無限挑戰系統</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            max-width: 600px;
+            width: 100%;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        .score-board {
+            text-align: center;
+            font-size: 1.1em;
+            color: #7f8c8d;
+            margin-bottom: 20px;
+        }
+        .quiz-card {
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            background-color: #fff;
+        }
+        .question-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #2d3748;
+        }
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .option-btn {
+            background-color: #edf2f7;
+            border: 1px solid #cbd5e0;
+            padding: 12px;
+            border-radius: 6px;
+            text-align: left;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .option-btn:hover {
+            background-color: #e2e8f0;
+        }
+        .result {
+            font-size: 1.2em;
+            font-weight: bold;
+            text-align: center;
+            margin-top: 15px;
+            min-hieght: 30px;
+        }
+        .correct { color: #48bb78; }
+        .wrong { color: #f56565; }
+        .control-btns {
+            display: flex;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        .next-btn {
+            background-color: #4299e1;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1em;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .next-btn:hover {
+            background-color: #3182ce;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎼 樂理知識無限挑戰</h1>
+    <div class="score-board">目前得分：<span id="score">0</span> | 已答題目：<span id="total">0</span></div>
+    
+    <div class="quiz-card">
+        <div class="question-title" id="question">正在載入題目...</div>
+        <div class="options-container" id="options"></div>
+        <div class="result" id="result"></div>
+    </div>
+
+    <div class="control-btns">
+        <button class="next-btn" id="next-btn" onclick="nextQuestion()" style="display: none;">下一題 ➔</button>
+    </div>
+</div>
+
+<script>
+// 統整自提供照片中的所有精選文字型題庫
+const quizBank = [
+    // 壹、音樂術語 (63.jpg, 64.jpg)
+    { q: "音樂術語：'Allegro' 的中文意思是什麼？", o: ["慢板", "快板", "中板", "行板"], a: "快板" },
+    { q: "音樂術語：'Moderato' 的中文意思是什麼？", o: ["中板", "快板", "急板", "慢板"], a: "中板" },
+    { q: "音樂術語：'rit.' (ritardando) 的中文意思是什麼？", o: ["漸快", "漸強", "漸慢", "回到原速"], a: "漸慢" },
+    { q: "音樂術語：'cresc.' (crescendo) 的中文意思是什麼？", o: ["漸弱", "漸強", "漸慢", "突強"], a: "漸強" },
+    { q: "音樂術語：'Andante' 的中文意思是什麼？", o: ["慢板", "行板", "快板", "極快板"], a: "行板" },
+    { q: "音樂術語：'A tempo' 的中文意思是什麼？", o: ["漸慢", "突強", "回到原來的速度", "自由速度"], a: "回到原來的速度" },
+    { q: "音樂術語：'dim.' (diminuendo) 的中文意思是什麼？", o: ["漸弱", "漸強", "突強", "漸慢"], a: "漸弱" },
+    { q: "音樂術語：'fz' (forzando) 的中文意思是什麼？", o: ["重音，加重彈奏", "突強", "漸強", "保持音"], a: "突強" },
+    { q: "音樂術語：'pp' 的中文意思是什麼？", o: ["極強", "很弱", "中強", "中弱"], a: "很弱" },
+    { q: "音樂術語：'mf' 的中文意思是什麼？", o: ["中強", "中弱", "很強", "很弱"], a: "中強" },
+    { q: "音樂術語：'mp' 的中文意思是什麼？", o: ["中強", "中弱", "很強", "很弱"], a: "中弱" },
+    { q: "音樂術語：'ff' 的中文意思是什麼？", o: ["中強", "很弱", "很強", "極強"], a: "很強" },
+    { q: "音樂術語：'Fine' 的中文意思是什麼？", o: ["開始", "重複", "終止、結束", "速度轉慢"], a: "終止、結束" },
+    { q: "音樂術語：'Vivo' 的中文意思是什麼？", o: ["活潑地", "悲傷地", "慢板", "莊嚴地"], a: "活潑地" },
+    { q: "音樂術語：'Largo' 的中文意思是什麼？", o: ["最急板", "廣板（慢板）", "快板", "行板"], a: "廣板（慢板）" },
+    
+    // 速度與力度排序 (64.jpg)
+    { q: "請找出下列力度記號「由強至弱」的正確順序：", o: ["ff > f > mf > mp > p > pp", "pp > p > mp > mf > f > ff", "ff > mf > f > mp > p > pp", "f > ff > mf > mp > p > pp"], a: "ff > f > mf > mp > p > pp" },
+    { q: "請找出下列速度術語「由慢而快」的正確順序：", o: ["Lento < Andante < Moderato < Allegro < Presto", "Presto < Allegro < Moderato < Andante < Lento", "Andante < Lento < Moderato < Allegro < Presto", "Lento < Moderato < Andante < Presto < Allegro"], a: "Lento < Andante < Moderato < Allegro < Presto" },
+
+    // 貳、音樂常識 - 填空與是非 (65.jpg, 66.jpg)
+    { q: "被譽為「音樂神童」的音樂家是誰？", o: ["巴哈", "莫札特", "貝多芬", "海頓"], a: "莫札特" },
+    { q: "被尊稱為「音樂之父」的音樂家是誰？", o: ["巴哈", "貝多芬", "舒伯特", "海頓"], a: "巴哈" },
+    { q: "有「交響樂之父」之稱的作曲家是誰？", o: ["莫札特", "海頓", "貝多芬", "蕭邦"], a: "海頓" },
+    { q: "「命運交響曲」的作曲者是誰？", o: ["貝多芬", "巴哈", "柴可夫斯基", "舒伯特"], a: "貝多芬" },
+    { q: "素有「鋼琴詩人」美譽之稱的作曲家是誰？", o: ["李斯特", "蕭邦", "舒曼", "白遼士"], a: "蕭邦" },
+    { q: "「小星星變奏曲」與「土耳其進行曲」等作品的作曲者是誰？", o: ["海頓", "貝多芬", "莫札特", "舒伯特"], a: "莫札特" },
+    { q: "音樂家巴哈是哪一個時期的代表人物？", o: ["巴洛克時期", "古典時期", "浪漫時期", "現代時期"], a: "巴洛克時期" },
+    { q: "有「樂聖」之稱的作曲家是誰？", o: ["巴哈", "海頓", "貝多芬", "莫札特"], a: "貝多芬" },
+    { q: "以「快樂頌」之主題作為「合唱交響曲」終樂章的作曲家是誰？", o: ["貝多芬", "舒伯特", "馬勒", "白遼士"], a: "貝多芬" },
+    { q: "中國的傳統五聲音階最初最少有幾個音？", o: ["三個音", "五個音", "七個音", "六個音"], a: "五個音" },
+    { q: "在自然音階中，Mi 和 Fa 之間是全音還是半音？", o: ["全音", "半音", "三個半音", "增二度"], a: "半音" },
+    { q: "我國傳統五聲音階的音名（階名）為何？", o: ["宮、商、角、徵、羽", "都、來、咪、發、索", "天、地、人、和、合", "壹、貳、參、肆、伍"], a: "宮、商、角、徵、羽" },
+    { q: "高音譜號又可以稱為什麼譜號？", o: ["C 譜號", "F 譜號", "G 譜號", "D 譜號"], a: "G 譜號" },
+    { q: "低音譜號又可以稱為什麼譜號？", o: ["G 譜號", "F 譜號", "C 譜號", "A 譜號"], a: "F 譜號" },
+    { q: "中音譜號（如第三線C譜表）又稱為什麼譜號？", o: ["G 譜號", "F 譜號", "C 譜號", "E 譜號"], a: "C 譜號" },
+
+    // 是非判斷轉單選 (66.jpg)
+    { q: "【是非題】半音是指鋼琴上兩個相鄰鍵之間的距離，此說法是否正確？", o: ["正確", "錯誤"], a: "正確" },
+    { q: "【是非題】C大調調號中包含一個升記號（#），此說法是否正確？", o: ["正確", "錯誤（C大調無升降記號）"], a: "錯誤（C大調無升降記號）" },
+    { q: "【是非題】本位記號（♮）是用來作為「升記號」使用的，此說法是否正確？", o: ["正確", "錯誤（是還原記號）"], a: "錯誤（是還原記號）" },
+    { q: "【是非題】聽音樂會時不可遲到，萬一遲到應等候下一個節目完畢再進場，此說法是否正確？", o: ["正確", "錯誤"], a: "正確" },
+    { q: "【是非題】被稱為「交響曲之父」的是韓德爾，此說法是否正確？", o: ["正確", "錯誤（是海頓）"], a: "錯誤（是海頓）" },
+
+    // 參、拍號記譜常識 (67.jpg, 68.jpg)
+    { q: "在四分之四拍（C）的曲子中，一個八分音符佔幾拍？", o: ["1拍", "0.5拍 (半拍)", "2拍", "0.25拍"], a: "0.5拍 (半拍)" },
+    { q: "在二分之二拍的曲子中，一個全音符佔幾拍？", o: ["4拍", "2拍", "1拍", "8拍"], a: "2拍" },
+    { q: "在四分之三拍的曲子中，一個附點二分音符佔幾拍？", o: ["2拍", "3拍", "4拍", "1.5拍"], a: "3拍" },
+    { q: "在大調音階中，全音與半音的正確排列模式為何？", o: ["全-全-半-全-全-全-半", "全-半-全-全-半-全-全", "全-全-全-半-全-全-半", "半-全-全-半-全-全-全"], a: "全-全-半-全-全-全-半" }
+];
+
+let score = 0;
+let totalAsked = 0;
+let currentQuestion = {};
+
+function loadQuestion() {
+    document.getElementById("result").innerText = "";
+    document.getElementById("next-btn").style.display = "none";
+    
+    // 隨機從題庫抽題（無限挑戰模式）
+    const randomIndex = Math.floor(Math.random() * quizBank.length);
+    currentQuestion = quizBank[randomIndex];
+    
+    document.getElementById("question").innerText = currentQuestion.q;
+    
+    const optionsContainer = document.getElementById("options");
+    optionsContainer.innerHTML = "";
+    
+    // 渲染選項
+    currentQuestion.o.forEach(option => {
+        const button = document.createElement("button");
+        button.className = "option-btn";
+        button.innerText = option;
+        button.onclick = () => checkAnswer(option, button);
+        optionsContainer.appendChild(button);
+    });
+}
+
+function checkAnswer(selected, button) {
+    // 避免重複點選
+    const buttons = document.querySelectorAll(".option-btn");
+    buttons.forEach(btn => btn.disabled = true);
+    
+    totalAsked++;
+    document.getElementById("total").innerText = totalAsked;
+    
+    const resultDiv = document.getElementById("result");
+    if (selected === currentQuestion.a) {
+        score++;
+        document.getElementById("score").innerText = score;
+        resultDiv.innerText = "🎉 回答正確！";
+        resultDiv.className = "result correct";
+        button.style.backgroundColor = "#c6f6d5";
+        button.style.borderColor = "#38a169";
+    } else {
+        resultDiv.innerText = `❌ 答錯了！正確答案是：${currentQuestion.a}`;
+        resultDiv.className = "result wrong";
+        button.style.backgroundColor = "#fed7d7";
+        button.style.borderColor = "#e53e3e";
+    }
+    
+    document.getElementById("next-btn").style.display = "block";
+}
+
+function nextQuestion() {
+    loadQuestion();
+}
+
+// 首次載入
+window.onload = loadQuestion;
+</script>
+
+</body>
+</html>
